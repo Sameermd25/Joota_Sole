@@ -1,10 +1,17 @@
+
 import { Search, Heart, ShoppingBag, Menu } from "lucide-react";
 
-function Header({ bagCount, wishlistCount, onWishlistClick, onSearchClick }) {
+function Header({
+  bagCount = 0,
+  wishlistCount = 0,
+  onWishlistClick,
+  onSearchClick,
+  onBagClick,
+}) {
   return (
     <>
       <div className="announcement">
-        COMPLIMENTARY DELIVERY ON ORDERS ABOVE {"\u20B9"}999
+        COMPLIMENTARY DELIVERY ON ORDERS ABOVE ₹999
       </div>
 
       <header className="site-header">
@@ -13,27 +20,72 @@ function Header({ bagCount, wishlistCount, onWishlistClick, onSearchClick }) {
         </button>
 
         <a href="/" className="brand-logo">
-          SOLE<span>{"\u2022"}</span>SOCIETY<sup>{"\u00AE"}</sup>
+          SOLE<span>•</span>SOCIETY<sup>®</sup>
         </a>
 
         <nav className="main-nav">
           <a href="#shop">SHOP ALL</a>
-          <a href="#shop" onClick={() => window.dispatchEvent(new CustomEvent("category-change", { detail: "RUNNING" }))}>RUNNING</a>
-          <a href="#shop" onClick={() => window.dispatchEvent(new CustomEvent("category-change", { detail: "LIFESTYLE" }))}>LIFESTYLE</a>
-          <a href="#shop" onClick={() => window.dispatchEvent(new CustomEvent("category-change", { detail: "CLASSICS" }))}>CLASSICS</a>
+
+          <a
+            href="#shop"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("category-change", {
+                  detail: "RUNNING",
+                })
+              )
+            }
+          >
+            RUNNING
+          </a>
+
+          <a
+            href="#shop"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("category-change", {
+                  detail: "LIFESTYLE",
+                })
+              )
+            }
+          >
+            LIFESTYLE
+          </a>
+
+          <a
+            href="#shop"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("category-change", {
+                  detail: "CLASSICS",
+                })
+              )
+            }
+          >
+            CLASSICS
+          </a>
         </nav>
 
         <div className="header-actions">
-          <button aria-label="Search products" onClick={onSearchClick}>
+          <button
+            aria-label="Search products"
+            onClick={onSearchClick}
+          >
             <Search />
           </button>
 
-          <button aria-label="Show wishlist" onClick={onWishlistClick}>
+          <button
+            aria-label="Show wishlist"
+            onClick={onWishlistClick}
+          >
             <Heart />
             <span className="bag-count">{wishlistCount}</span>
           </button>
 
-          <button aria-label="Shopping bag">
+          <button
+            aria-label="Open shopping bag"
+            onClick={onBagClick}
+          >
             <ShoppingBag />
             <span className="bag-count">{bagCount}</span>
           </button>

@@ -1,7 +1,9 @@
+
 import { useEffect, useMemo, useState } from "react";
 import Header from "./components/common/Header";
 import Footer from "./components/common/Footer";
 import ProductCard from "./components/products/ProductCard";
+import CartDrawer from "./components/cart/CartDrawer";
 import products from "./data/products";
 import { ArrowDown, ArrowRight, X } from "lucide-react";
 import "./App.css";
@@ -16,12 +18,26 @@ function App() {
   const [sort, setSort] = useState("featured");
   const [page, setPage] = useState(1);
   const [wishlist, setWishlist] = useState([]);
-  const [bag, setBag] = useState([]);
+  const [bag, setBag] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("sole-society-bag")) || [];
+    } catch {
+      return [];
+    }
+  });
+
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSize, setSelectedSize] = useState(null);
   const [showWishlist, setShowWishlist] = useState(false);
+  const [showBag, setShowBag] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Save bag whenever it changes.
+  useEffect(() => {
+    localStorage.setItem("sole-society-bag", JSON.stringify(bag));
+  }, [bag]);
+
+  // Listen for category selections from the header.
   useEffect(() => {
     const handleCategoryChange = (event) => {
       setCategory(event.detail);
@@ -30,9 +46,13 @@ function App() {
     };
 
     window.addEventListener("category-change", handleCategoryChange);
-    return () => window.removeEventListener("category-change", handleCategoryChange);
+
+    return () => {
+      window.removeEventListener("category-change", handleCategoryChange);
+    };
   }, []);
 
+  // Search, filter and sort products.
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
@@ -46,6 +66,7 @@ function App() {
 
     if (search.trim()) {
       const query = search.toLowerCase();
+
       result = result.filter((p) =>
         `${p.brand} ${p.name} ${p.category} ${p.color}`
           .toLowerCase()
@@ -60,7 +81,8 @@ function App() {
     } else if (sort === "discount") {
       result.sort(
         (a, b) =>
-          (b.mrp - b.price) / b.mrp - (a.mrp - a.price) / a.mrp
+          (b.mrp - b.price) / b.mrp -
+          (a.mrp - a.price) / a.mrp
       );
     }
 
@@ -68,12 +90,34 @@ function App() {
   }, [category, search, sort, showWishlist, wishlist]);
 
   const totalPages = Math.ceil(filteredProducts.length / PAGE_SIZE);
+
   const visibleProducts = filteredProducts.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE
   );
 
-  const bagCount = bag.reduce((total, item) => total + item.quantity, 0);
+  // Bag calculations.
+  const bagCount = bag.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const subtotal = bag.reduce(
+    (sum, item) => sum + item.product.price * item.quantity,
+    0
+  );
+
+  const mrpTotal = bag.reduce(
+    (sum, item) => sum + item.product.mrp * item.quantity,
+    0
+  );
+
+  const savings = mrpTotal - subtotal;
+
+  // Complimentary delivery applies above ₹999.
+  const delivery = subtotal > 999 ? 0 : subtotal === 0 ? 0 : 49;
+
+  const total = subtotal + delivery;
 
   function toggleWishlist(id) {
     setWishlist((current) =>
@@ -84,7 +128,7 @@ function App() {
   }
 
   function addToBag() {
-    if (!selectedSize) return;
+    if (!selectedProduct || !selectedSize) return;
 
     setBag((current) => {
       const existing = current.find(
@@ -117,6 +161,64 @@ function App() {
     setSelectedSize(null);
   }
 
+  function changeQuantity(productId, size, change) {
+    setBag((current) =>
+      current
+        .map((item) =>
+          item.product.id === productId && item.size === size
+            ? { ...item, quantity: item.quantity + change }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  }
+
+  function removeFromBag(productId, size) {
+    setBag((current) =>
+      current.filter(
+        (item) =>
+          !(item.product.id === productId && item.size === size)
+      )
+    );
+  }
+
+  function changeBagSize(productId, oldSize, newSize) {
+    if (oldSize === newSize) return;
+
+    setBag((current) => {
+      const selected = current.find(
+        (item) =>
+          item.product.id === productId && item.size === oldSize
+      );
+
+      if (!selected) return current;
+
+      const existing = current.find(
+        (item) =>
+          item.product.id === productId && item.size === newSize
+      );
+
+      if (existing) {
+        return current
+          .filter(
+            (item) =>
+              !(item.product.id === productId && item.size === oldSize) &&
+              !(item.product.id === productId && item.size === newSize)
+          )
+          .concat({
+            ...existing,
+            quantity: existing.quantity + selected.quantity,
+          });
+      }
+
+      return current.map((item) =>
+        item.product.id === productId && item.size === oldSize
+          ? { ...item, size: newSize }
+          : item
+      );
+    });
+  }
+
   function changeCategory(value) {
     setCategory(value);
     setShowWishlist(false);
@@ -134,8 +236,13 @@ function App() {
   }
 
   function openSearch() {
-    document.getElementById("product-search")?.focus();
-    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("shop")?.scrollIntoView({
+      behavior: "smooth",
+    });
+
+    setTimeout(() => {
+      document.getElementById("product-search")?.focus();
+    }, 300);
   }
 
   return (
@@ -147,15 +254,19 @@ function App() {
           setShowWishlist((value) => !value);
           setCategory("ALL SNEAKERS");
           setPage(1);
-          document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+          document.getElementById("shop")?.scrollIntoView({
+            behavior: "smooth",
+          });
         }}
         onSearchClick={openSearch}
+        onBagClick={() => setShowBag(true)}
       />
 
       <main>
         <section className="hero-section">
           <div className="hero-content">
             <span className="eyebrow">THE ART OF EVERYDAY MOVEMENT</span>
+
             <h1>
               FIND YOUR
               <br />
@@ -165,10 +276,12 @@ function App() {
               <br />
               STORY.
             </h1>
+
             <p>
               More than sneakers. A statement of identity,
               culture and everything in between.
             </p>
+
             <a href="#shop" className="primary-button">
               EXPLORE THE COLLECTION <ArrowRight size={17} />
             </a>
@@ -179,6 +292,7 @@ function App() {
               src="https://images.unsplash.com/photo-1552346154-21d32810aba3?w=1200"
               alt="Featured sneaker collection"
             />
+
             <div className="hero-caption">
               <span>01 / THE NEW STANDARD</span>
               <span>EST. 2026</span>
@@ -192,11 +306,11 @@ function App() {
 
         <section className="category-strip">
           <span>RUN THE CITY</span>
-          <span>{"\u2723"}</span>
+          <span>✳</span>
           <span>LIVE THE CULTURE</span>
-          <span>{"\u2723"}</span>
+          <span>✳</span>
           <span>STAY ORIGINAL</span>
-          <span>{"\u2723"}</span>
+          <span>✳</span>
           <span>MOVE DIFFERENT</span>
         </section>
 
@@ -204,9 +318,12 @@ function App() {
           <div className="section-heading">
             <div>
               <span className="eyebrow">HANDPICKED FOR YOU</span>
-              <h2>THE GOOD STUFF<span>.</span></h2>
+              <h2>
+                THE GOOD STUFF<span>.</span>
+              </h2>
               <p>Footwear worth stepping out for.</p>
             </div>
+
             <span className="product-total">
               {filteredProducts.length} PRODUCTS
             </span>
@@ -221,7 +338,10 @@ function App() {
               onChange={(e) => handleSearch(e.target.value)}
             />
 
-            <select value={sort} onChange={(e) => handleSort(e.target.value)}>
+            <select
+              value={sort}
+              onChange={(e) => handleSort(e.target.value)}
+            >
               <option value="featured">Sort: Featured</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
@@ -233,12 +353,15 @@ function App() {
             {categories.map((item) => (
               <button
                 key={item}
-                className={category === item && !showWishlist ? "active" : ""}
+                className={
+                  category === item && !showWishlist ? "active" : ""
+                }
                 onClick={() => changeCategory(item)}
               >
                 {item}
               </button>
             ))}
+
             <button
               className={showWishlist ? "active" : ""}
               onClick={() => {
@@ -271,6 +394,7 @@ function App() {
             <div className="empty-results">
               <h3>No sneakers found.</h3>
               <p>Try another search or explore all our sneakers.</p>
+
               <button
                 className="primary-button"
                 onClick={() => {
@@ -308,8 +432,16 @@ function App() {
         </section>
 
         <section className="culture-banner">
-          <span className="eyebrow">NOT JUST FOOTWEAR. IT'S A MINDSET.</span>
-          <h2>WALK YOUR<br />OWN WAY.</h2>
+          <span className="eyebrow">
+            NOT JUST FOOTWEAR. IT'S A MINDSET.
+          </span>
+
+          <h2>
+            WALK YOUR
+            <br />
+            OWN WAY.
+          </h2>
+
           <a href="#shop" className="light-button">
             FIND YOUR PAIR <ArrowRight size={17} />
           </a>
@@ -318,10 +450,28 @@ function App() {
 
       <Footer />
 
+      {showBag && (
+        <CartDrawer
+          bag={bag}
+          subtotal={subtotal}
+          mrpTotal={mrpTotal}
+          savings={savings}
+          delivery={delivery}
+          total={total}
+          onClose={() => setShowBag(false)}
+          onQuantityChange={changeQuantity}
+          onRemove={removeFromBag}
+          onSizeChange={changeBagSize}
+        />
+      )}
+
       {message && (
         <div className="toast-message">
           {message}
-          <button onClick={() => setMessage("")} aria-label="Dismiss">
+          <button
+            onClick={() => setMessage("")}
+            aria-label="Dismiss"
+          >
             <X size={16} />
           </button>
         </div>
@@ -330,7 +480,10 @@ function App() {
       {selectedProduct && (
         <div
           className="modal-backdrop"
-          onClick={() => setSelectedProduct(null)}
+          onClick={() => {
+            setSelectedProduct(null);
+            setSelectedSize(null);
+          }}
         >
           <div
             className="size-modal"
@@ -338,20 +491,28 @@ function App() {
           >
             <button
               className="modal-close"
-              onClick={() => setSelectedProduct(null)}
+              onClick={() => {
+                setSelectedProduct(null);
+                setSelectedSize(null);
+              }}
               aria-label="Close"
             >
               <X />
             </button>
 
             <span className="eyebrow">QUICK ADD</span>
+
             <h2>{selectedProduct.name}</h2>
-            <p>{selectedProduct.brand} · {selectedProduct.color}</p>
+            <p>
+              {selectedProduct.brand} · {selectedProduct.color}
+            </p>
+
             <strong>
-              {`\u20B9${selectedProduct.price.toLocaleString("en-IN")}`}
+              {`₹${selectedProduct.price.toLocaleString("en-IN")}`}
             </strong>
 
             <h4>SELECT YOUR SIZE (UK)</h4>
+
             <div className="size-options">
               {sizes.map((size) => (
                 <button
