@@ -548,3 +548,219 @@
     flex-direction: column;
   }
 }
+
+
+/* Catalogue functionality */
+
+.catalogue-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.catalogue-toolbar input,
+.catalogue-toolbar select {
+  padding: 13px 15px;
+  border: 1px solid #dedbd3;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.catalogue-toolbar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalogue-toolbar input:focus,
+.catalogue-toolbar select:focus {
+  border-color: var(--orange);
+}
+
+.product-total,
+.catalogue-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #77736d;
+}
+
+.wishlist-button.wishlisted {
+  color: var(--orange);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 25px;
+  margin-top: 45px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.pagination button {
+  padding: 12px 18px;
+  border: 1px solid #dedbd3;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.empty-results {
+  text-align: center;
+  padding: 65px 15px;
+}
+
+.empty-results h3 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+
+.empty-results p {
+  color: #77736d;
+  margin-bottom: 25px;
+  font-size: 13px;
+}
+
+.toast-message {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 20;
+  background: var(--ink);
+  color: white;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 12px;
+  box-shadow: 0 5px 25px #0002;
+}
+
+.toast-message button,
+.modal-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #0009;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.size-modal {
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  width: 100%;
+  max-width: 430px;
+  padding: 38px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+}
+
+.size-modal h2 {
+  font-size: 27px;
+  margin: 15px 0 7px;
+}
+
+.size-modal p {
+  color: #77736d;
+  font-size: 12px;
+  margin-bottom: 15px;
+}
+
+.size-modal > strong {
+  font-size: 19px;
+}
+
+.size-modal h4 {
+  margin: 28px 0 12px;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.size-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.size-options button {
+  padding: 13px 5px;
+  background: transparent;
+  border: 1px solid #dedbd3;
+  cursor: pointer;
+}
+
+.size-options button.selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+
+.add-to-bag-button {
+  width: 100%;
+  padding: 16px;
+  margin-top: 25px;
+  background: var(--orange);
+  color: white;
+  border: 0;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.add-to-bag-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .catalogue-toolbar {
+    flex-direction: column;
+  }
+
+  .catalogue-toolbar input,
+  .catalogue-toolbar select {
+    width: 100%;
+  }
+
+  .pagination {
+    gap: 10px;
+  }
+
+  .pagination button {
+    padding: 10px;
+  }
+
+  .size-modal {
+    padding: 30px 22px;
+  }
+
+  .size-options {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
